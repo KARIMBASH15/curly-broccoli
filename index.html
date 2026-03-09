@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>مندوب أحمد شوال</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+  --gold:#C9A84C;--gold-l:#E8C97A;--dark:#0A0E1A;--dark2:#111827;--dark3:#1C2333;--dark4:#242D42;
+  --text:#E2E8F0;--muted:#94A3B8;--green:#22C55E;--red:#EF4444;--blue:#3B82F6;--orange:#F59E0B;
+  --border:rgba(201,168,76,0.2);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{font-family:'Cairo',sans-serif;background:var(--dark);color:var(--text);height:100dvh;overflow:hidden;user-select:none;}
+
+/* ── LOGIN ─────────────────────────────── */
+#loginScreen{
+  position:fixed;inset:0;background:linear-gradient(160deg,#0A0E1A 0%,#1a1030 50%,#0A0E1A 100%);
+  display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px;
+}
+.login-box{
+  background:rgba(28,35,51,.95);border:1px solid var(--border);border-radius:28px;
+  padding:40px 32px;width:100%;max-width:400px;
+  box-shadow:0 0 60px rgba(201,168,76,.15),0 20px 60px rgba(0,0,0,.5);
+}
+.l-logo{font-size:2.4rem;font-weight:900;color:var(--gold);text-align:center;line-height:1;}
+.l-sub{color:var(--muted);text-align:center;font-size:.85rem;margin-bottom:28px;margin-top:4px;}
+.l-input{width:100%;padding:15px 18px;background:var(--dark4);border:1.5px solid var(--border);border-radius:12px;color:var(--text);font-family:'Cairo',sans-serif;font-size:1rem;outline:none;transition:border-color .25s;margin-bottom:14px;}
+.l-input:focus{border-color:var(--gold);}
+.l-btn{width:100%;padding:15px;background:linear-gradient(135deg,var(--gold),var(--gold-l));border:none;border-radius:12px;color:var(--dark);font-family:'Cairo',sans-serif;font-size:1.1rem;font-weight:900;cursor:pointer;transition:all .2s;letter-spacing:.5px;}
+.l-btn:active{transform:scale(.97);}
+.l-err{color:var(--red);font-size:.82rem;margin-top:10px;text-align:center;display:none;}
+#fbConnStatus{font-size:.75rem;text-align:center;margin-bottom:18px;}
+
+/* ── APP ───────────────────────────────── */
+#app{display:none;flex-direction:column;height:100dvh;}
+
+/* TOPBAR */
+.topbar{
+  background:linear-gradient(135deg,var(--dark2),var(--dark3));
+  border-bottom:1px solid var(--border);padding:10px 16px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.tb-info{display:flex;align-items:center;gap:10px;}
+.tb-avatar{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold-l));display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:900;color:var(--dark);flex-shrink:0;}
+.tb-name{font-weight:700;font-size:.95rem;line-height:1.2;}
+.tb-code{font-size:.72rem;color:var(--muted);}
+.tb-right{display:flex;align-items:center;gap:8px;}
+.tb-status{display:flex;align-items:center;gap:5px;background:var(--dark4);padding:5px 10px;border-radius:20px;font-size:.72rem;}
+.tb-dot{width:7px;height:7px;border-radius:50%;background:var(--muted);}
+.tb-dot.online{background:var(--green);animation:pulse 1.5s infinite;}
+.tb-dot.mission{background:var(--orange);animation:pulse 1s infinite;}
+.logout-btn{background:none;border:1px solid rgba(239,68,68,.3);color:var(--red);padding:6px 12px;border-radius:8px;font-family:'Cairo',sans-serif;font-size:.78rem;cursor:pointer;}
+
+/* TABS CONTENT */
+.tabs-content{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;}
+.tab-section{display:none;padding:16px;padding-bottom:90px;min-height:100%;}
+.tab-section.active{display:block;}
+
+/* BOTTOM NAV */
+.bottom-nav{
+  position:fixed;bottom:0;left:0;right:0;background:var(--dark2);border-top:1px solid var(--border);
+  display:flex;justify-content:space-around;padding:6px 0 max(6px,env(safe-area-inset-bottom));
+  z-index:100;flex-shrink:0;
+}
+.bn-item{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 12px;border-radius:12px;cursor:pointer;transition:all .2s;flex:1;position:relative;}
+.bn-item.active{background:rgba(201,168,76,.12);}
+.bn-icon{font-size:1.3rem;line-height:1;}
+.bn-label{font-size:.6rem;color:var(--muted);transition:color .2s;}
+.bn-item.active .bn-label{color:var(--gold);}
+.bn-badge{position:absolute;top:4px;right:calc(50% - 18px);background:var(--red);color:#fff;font-size:.55rem;font-weight:700;padding:1px 5px;border-radius:10px;min-width:16px;text-align:center;}
+
+/* CARDS */
+.card{background:var(--dark3);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:14px;}
+.card-title{font-size:.82rem;color:var(--muted);margin-bottom:10px;font-weight:600;}
+.sec-title{font-size:1rem;font-weight:700;color:var(--gold);margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+
+/* ATTENDANCE */
+.att-clock{text-align:center;padding:20px 0 10px;}
+.att-time{font-size:2.8rem;font-weight:900;color:var(--gold);font-variant-numeric:tabular-nums;line-height:1;}
+.att-date{font-size:.78rem;color:var(--muted);margin-top:4px;}
+.att-status{display:flex;align-items:center;justify-content:center;gap:8px;margin:14px 0;}
+.att-dot{width:10px;height:10px;border-radius:50%;background:var(--muted);}
+.att-status-text{font-size:.88rem;font-weight:600;}
+.att-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;}
+.att-box{background:var(--dark4);border-radius:12px;padding:14px;text-align:center;}
+.att-box-label{font-size:.68rem;color:var(--muted);margin-bottom:4px;}
+.att-box-val{font-size:1.1rem;font-weight:700;}
+.btn-checkin{width:100%;padding:16px;border-radius:14px;border:none;font-family:'Cairo',sans-serif;font-size:1.05rem;font-weight:700;cursor:pointer;transition:all .2s;margin-bottom:10px;}
+.btn-checkin.green{background:linear-gradient(135deg,#166534,#22C55E);color:#fff;box-shadow:0 4px 20px rgba(34,197,94,.3);}
+.btn-checkin.gold{background:linear-gradient(135deg,var(--gold),var(--gold-l));color:var(--dark);}
+.btn-checkin.red{background:linear-gradient(135deg,#7f1d1d,#EF4444);color:#fff;box-shadow:0 4px 20px rgba(239,68,68,.3);}
+.btn-checkin:disabled{opacity:.4;cursor:not-allowed;}
+.btn-checkin:not(:disabled):active{transform:scale(.97);}
+.on-leave-banner{background:linear-gradient(135deg,rgba(59,130,246,.15),rgba(59,130,246,.05));border:1px solid rgba(59,130,246,.4);border-radius:12px;padding:12px 16px;margin-bottom:14px;display:none;text-align:center;}
+.work-dur{background:linear-gradient(135deg,rgba(201,168,76,.08),rgba(201,168,76,.03));border:1px solid rgba(201,168,76,.3);border-radius:12px;padding:12px 16px;text-align:center;margin-bottom:14px;display:none;}
+.work-dur-val{font-size:1.4rem;font-weight:900;color:var(--gold);}
+
+/* MAP */
+#delMap{height:320px;border-radius:14px;overflow:hidden;border:1px solid var(--border);}
+.gps-info{background:var(--dark4);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:.78rem;display:flex;flex-direction:column;gap:4px;}
+.gps-row{display:flex;justify-content:space-between;}
+.gps-label{color:var(--muted);}
+.loc-toggle{width:100%;padding:14px;border-radius:12px;border:none;font-family:'Cairo',sans-serif;font-size:1rem;font-weight:700;cursor:pointer;transition:all .2s;margin-bottom:12px;}
+.loc-toggle.start{background:linear-gradient(135deg,var(--gold),var(--gold-l));color:var(--dark);}
+.loc-toggle.stop{background:linear-gradient(135deg,#7f1d1d,#EF4444);color:#fff;}
+.loc-toggle:active{transform:scale(.97);}
+.bg-banner{background:linear-gradient(135deg,rgba(34,197,94,.12),rgba(34,197,94,.04));border:1px solid rgba(34,197,94,.3);border-radius:10px;padding:10px 14px;margin-bottom:12px;display:none;align-items:center;gap:10px;font-size:.8rem;}
+.bg-banner.show{display:flex;}
+.bg-pulse{width:9px;height:9px;border-radius:50%;background:var(--green);flex-shrink:0;animation:pulse 1.5s infinite;}
+
+/* MISSIONS */
+.mission-item{background:var(--dark4);border-radius:12px;padding:14px;margin-bottom:10px;border-right:3px solid transparent;}
+.mission-item.pending{border-right-color:var(--orange);}
+.mission-item.done{border-right-color:var(--green);opacity:.7;}
+.mission-item.cancelled{border-right-color:var(--red);opacity:.5;}
+.mi-desc{font-weight:700;font-size:.92rem;margin-bottom:4px;}
+.mi-sub{font-size:.72rem;color:var(--muted);margin-bottom:3px;}
+.mi-footer{display:flex;justify-content:space-between;align-items:center;margin-top:10px;}
+.done-btn{background:linear-gradient(135deg,#166534,#22C55E);color:#fff;border:none;padding:8px 18px;border-radius:8px;font-family:'Cairo',sans-serif;font-size:.8rem;font-weight:700;cursor:pointer;}
+.done-btn:active{transform:scale(.97);}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.7rem;font-weight:700;}
+.badge-green{background:rgba(34,197,94,.15);color:var(--green);}
+.badge-red{background:rgba(239,68,68,.15);color:var(--red);}
+.badge-orange{background:rgba(245,158,11,.15);color:var(--orange);}
+
+/* NOTIFICATIONS */
+.notif-item{padding:14px;border-bottom:1px solid rgba(255,255,255,.04);}
+.ni-unread{background:rgba(201,168,76,.05);border-right:3px solid var(--gold);}
+.ni-type{font-size:.72rem;color:var(--muted);margin-bottom:4px;}
+.ni-msg{font-size:.88rem;font-weight:600;margin-bottom:4px;}
+.ni-time{font-size:.7rem;color:var(--muted);}
+
+/* LEAVE FORM */
+.form-group{margin-bottom:14px;}
+.form-label{font-size:.8rem;color:var(--muted);margin-bottom:6px;display:block;}
+.form-input{width:100%;padding:12px 15px;background:var(--dark4);border:1.5px solid var(--border);border-radius:10px;color:var(--text);font-family:'Cairo',sans-serif;font-size:.9rem;outline:none;transition:border-color .25s;}
+.form-input:focus{border-color:var(--gold);}
+.form-select{width:100%;padding:12px 15px;background:var(--dark4);border:1.5px solid var(--border);border-radius:10px;color:var(--text);font-family:'Cairo',sans-serif;font-size:.9rem;outline:none;}
+.submit-btn{width:100%;padding:14px;background:linear-gradient(135deg,var(--gold),var(--gold-l));border:none;border-radius:12px;color:var(--dark);font-family:'Cairo',sans-serif;font-size:1rem;font-weight:700;cursor:pointer;transition:all .2s;}
+.submit-btn:active{transform:scale(.97);}
+.leave-history{margin-top:20px;}
+
+/* TOAST */
+.toast-wrap{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:9999;pointer-events:none;width:90%;max-width:360px;}
+.toast{background:var(--dark3);border:1px solid var(--border);border-radius:12px;padding:12px 18px;font-size:.88rem;text-align:center;opacity:0;transition:all .3s;transform:translateY(-10px);}
+.toast.show{opacity:1;transform:translateY(0);}
+.toast.success{border-color:var(--green);color:var(--green);}
+.toast.error{border-color:var(--red);color:var(--red);}
+.toast.info{border-color:var(--gold);color:var(--gold);}
+.toast.warning{border-color:var(--orange);color:var(--orange);}
+
+/* DB ERROR */
+#dbErr{position:fixed;bottom:80px;left:12px;right:12px;background:#1C2333;border:1px solid rgba(239,68,68,.5);border-radius:12px;padding:12px 16px;font-size:.78rem;color:#EF4444;z-index:500;display:none;text-align:center;}
+
+/* ANIMATIONS */
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.5;transform:scale(1.3);}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+.card{animation:fadeIn .3s ease;}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="l-logo">🏠 شوال</div>
+    <div class="l-sub">مناديب أحمد شوال للديكور</div>
+    <div id="fbConnStatus"><span style="color:var(--orange);">⏳ جاري الاتصال...</span></div>
+    <input class="l-input" type="text" id="loginUser" placeholder="اسم المستخدم" autocomplete="username"/>
+    <input class="l-input" type="password" id="loginPass" placeholder="كلمة المرور" autocomplete="current-password"/>
+    <button class="l-btn" id="loginBtn" onclick="doLogin()">دخول</button>
+    <div class="l-err" id="loginErr"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="tb-info">
+      <div class="tb-avatar" id="tbAvatar">م</div>
+      <div>
+        <div class="tb-name" id="hName">المندوب</div>
+        <div class="tb-code" id="hCode"></div>
+      </div>
+    </div>
+    <div class="tb-right">
+      <div class="tb-status" id="tbStatus">
+        <div class="tb-dot" id="tbDot"></div>
+        <span id="tbStatusText" style="color:var(--muted);">غائب</span>
+      </div>
+      <button class="logout-btn" onclick="doLogout()">خروج</button>
+    </div>
+  </div>
+
+  <!-- TABS CONTENT -->
+  <div class="tabs-content">
+
+    <!-- TAB: ATTENDANCE -->
+    <div class="tab-section active" id="tab-attendance">
+
+      <!-- On Leave Banner -->
+      <div class="on-leave-banner" id="onLeaveBanner">
+        <div>🏖️ <span id="leaveBannerText">أنت في إجازة</span></div>
+      </div>
+
+      <!-- Clock -->
+      <div class="card att-clock">
+        <div class="att-time" id="liveTime">--:--:--</div>
+        <div class="att-date" id="liveDate"></div>
+        <div class="att-status">
+          <div class="att-dot" id="attDot"></div>
+          <div class="att-status-text" id="attStatusText">لم يتم تسجيل الحضور</div>
+        </div>
+      </div>
+
+      <!-- Work Duration -->
+      <div class="work-dur" id="workDurBox">
+        <div style="font-size:.72rem;color:var(--muted);margin-bottom:4px;">⏱️ مدة العمل</div>
+        <div class="work-dur-val" id="workDurVal">0س 0د 0ث</div>
+      </div>
+
+      <!-- Info Grid -->
+      <div class="att-grid">
+        <div class="att-box">
+          <div class="att-box-label">وقت الحضور</div>
+          <div class="att-box-val" id="checkInVal" style="color:var(--green);">--:--</div>
+        </div>
+        <div class="att-box">
+          <div class="att-box-label">وقت الانصراف</div>
+          <div class="att-box-val" id="checkOutVal" style="color:var(--red);">--:--</div>
+        </div>
+        <div class="att-box" style="grid-column:1/-1;">
+          <div class="att-box-label">المأمورية</div>
+          <div class="att-box-val" id="missionVal" style="font-size:.85rem;color:var(--orange);">لا توجد مأمورية</div>
+        </div>
+      </div>
+
+      <!-- Buttons -->
+      <button class="btn-checkin gold" id="btnCheckin" onclick="doCheckIn()">🟢 تسجيل الحضور</button>
+      <button class="btn-checkin red" id="btnCheckout" onclick="doCheckOut()" disabled>🔴 تسجيل الانصراف</button>
+
+    </div>
+
+    <!-- TAB: MAP -->
+    <div class="tab-section" id="tab-map">
+      <div class="sec-title">📍 موقعي الحالي</div>
+
+      <div class="bg-banner" id="bgBanner">
+        <div class="bg-pulse"></div>
+        <span>التتبع يعمل في الخلفية</span>
+      </div>
+
+      <button class="loc-toggle start" id="locToggle" onclick="toggleLocation()">📡 تفعيل تتبع الموقع</button>
+
+      <div class="gps-info" id="gpsInfo">
+        <div class="gps-row"><span class="gps-label">خط العرض:</span><span id="coordLat">--</span></div>
+        <div class="gps-row"><span class="gps-label">خط الطول:</span><span id="coordLng">--</span></div>
+        <div class="gps-row"><span class="gps-label">الدقة:</span><span id="coordAcc">--</span></div>
+        <div class="gps-row"><span class="gps-label">آخر إرسال:</span><span id="coordTime">--</span></div>
+      </div>
+
+      <div id="delMap"></div>
+
+    </div>
+
+    <!-- TAB: MISSIONS -->
+    <div class="tab-section" id="tab-missions">
+      <div class="sec-title">📋 مأمورياتي</div>
+      <div id="myMissions">
+        <div style="padding:40px;text-align:center;color:var(--muted);">
+          <div style="font-size:2rem;margin-bottom:8px;">📋</div>
+          <div>لا توجد مأموريات</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: LEAVES -->
+    <div class="tab-section" id="tab-leaves">
+      <div class="sec-title">🏖️ الإجازات والأذونات</div>
+
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:16px;font-size:.9rem;">➕ طلب إجازة / إذن</div>
+        <div class="form-group">
+          <label class="form-label">نوع الطلب</label>
+          <select class="form-select" id="lv-type-del">
+            <option value="annual">🌴 إجازة سنوية</option>
+            <option value="sick">🏥 إجازة مرضية</option>
+            <option value="emergency">🚨 إجازة طارئة</option>
+            <option value="permission">🚪 إذن انصراف مبكر</option>
+            <option value="late">⏰ إذن تأخر</option>
+          </select>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="form-group">
+            <label class="form-label">من</label>
+            <input type="date" class="form-input" id="lv-from-del"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">إلى</label>
+            <input type="date" class="form-input" id="lv-to-del"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">السبب (اختياري)</label>
+          <textarea class="form-input" id="lv-reason-del" rows="3" style="resize:none;" placeholder="اكتب السبب هنا..."></textarea>
+        </div>
+        <button class="submit-btn" onclick="submitLeaveRequest()">📤 إرسال الطلب</button>
+      </div>
+
+      <div class="leave-history">
+        <div style="font-weight:700;margin-bottom:12px;font-size:.9rem;color:var(--muted);">📋 طلباتي السابقة</div>
+        <div class="card" style="padding:0;overflow:hidden;">
+          <div id="myLeaves">
+            <div style="padding:24px;text-align:center;color:var(--muted);">لا توجد طلبات سابقة</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: NOTIFICATIONS -->
+    <div class="tab-section" id="tab-notifs">
+      <div class="sec-title">🔔 الإخطارات</div>
+      <div class="card" style="padding:0;overflow:hidden;">
+        <div id="myNotifs">
+          <div style="padding:40px;text-align:center;color:var(--muted);">
+            <div style="font-size:2rem;margin-bottom:8px;">🔔</div>
+            <div>لا توجد إخطارات</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /tabs-content -->
+
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav">
+    <div class="bn-item active" id="bn-att" onclick="showTab('attendance',this)">
+      <div class="bn-icon">🕐</div>
+      <div class="bn-label">الحضور</div>
+    </div>
+    <div class="bn-item" id="bn-map" onclick="showTab('map',this)">
+      <div class="bn-icon">📍</div>
+      <div class="bn-label">موقعي</div>
+    </div>
+    <div class="bn-item" id="bn-missions" onclick="showTab('missions',this)">
+      <div class="bn-icon">📋</div>
+      <div class="bn-label">مأمورياتي</div>
+      <div class="bn-badge" id="missionBadge" style="display:none;"></div>
+    </div>
+    <div class="bn-item" id="bn-leaves" onclick="showTab('leaves',this)">
+      <div class="bn-icon">🏖️</div>
+      <div class="bn-label">إجازة</div>
+    </div>
+    <div class="bn-item" id="bn-notifs" onclick="showTab('notifs',this)">
+      <div class="bn-icon">🔔</div>
+      <div class="bn-label">الإخطارات</div>
+      <div class="bn-badge" id="notifBadge" style="display:none;"></div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- TOAST + DB ERROR -->
+<div class="toast-wrap"><div class="toast" id="toast"></div></div>
+<div id="dbErr"></div>
+
+<!-- FIREBASE COMPAT SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script>
+// ══════════════════════════════════════════════
+// FIREBASE INIT
+// ══════════════════════════════════════════════
+const firebaseConfig = {
+  apiKey:            "AIzaSyAk7_obBA-vlksgHd0RlYZxJK2atptCArk",
+  authDomain:        "shwall09.firebaseapp.com",
+  databaseURL:       "https://shwall09-default-rtdb.firebaseio.com",
+  projectId:         "shwall09",
+  storageBucket:     "shwall09.firebasestorage.app",
+  messagingSenderId: "543371016359",
+  appId:             "1:543371016359:web:cab7fc227c61c641e4c382"
+};
+firebase.initializeApp(firebaseConfig);
+const db   = firebase.database();
+const auth = firebase.auth();
+
+// Connection indicator
+db.ref('.info/connected').on('value', snap => {
+  const el = document.getElementById('fbConnStatus');
+  if (el) el.innerHTML = snap.val()
+    ? '<span style="color:#22C55E;">🟢 متصل بقاعدة البيانات</span>'
+    : '<span style="color:#F59E0B;">⏳ جاري الاتصال...</span>';
+});
+
+// ══════════════════════════════════════════════
+// GLOBALS
+// ══════════════════════════════════════════════
+let currentDelegate  = null;
+let currentDelegateId = null;
+let leafletMap = null, myMarker = null;
+let locationWatchId = null, locationActive = false;
+let checkInTime = null, todayAttId = null;
+let wakeLock = null;
+
+// ══════════════════════════════════════════════
+// CLOCK
+// ══════════════════════════════════════════════
+function updateClock() {
+  const now = new Date();
+  const tEl = document.getElementById('liveTime');
+  const dEl = document.getElementById('liveDate');
+  if (tEl) tEl.textContent = now.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  if (dEl) dEl.textContent = now.toLocaleDateString('ar-EG',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  if (checkInTime) {
+    const ms = now - new Date(checkInTime);
+    const h  = Math.floor(ms/3600000);
+    const m  = Math.floor((ms%3600000)/60000);
+    const s  = Math.floor((ms%60000)/1000);
+    const el = document.getElementById('workDurVal');
+    if (el) el.textContent = `${h}س ${m}د ${s}ث`;
+  }
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ══════════════════════════════════════════════
+// LOGIN
+// ══════════════════════════════════════════════
+window.doLogin = async function() {
+  const username = document.getElementById('loginUser').value.trim();
+  const password = document.getElementById('loginPass').value.trim();
+  if (!username || !password) { showErr('يرجى إدخال اسم المستخدم وكلمة المرور'); return; }
+
+  const btn = document.getElementById('loginBtn');
+  btn.textContent = '⏳ جاري التحقق...'; btn.disabled = true;
+
+  try {
+    // Sign in anonymously first so Firebase DB rules work
+    try { await auth.signInAnonymously(); } catch(e) { console.log('anon auth failed:', e.message); }
+
+    const snap = await db.ref('delegates').once('value');
+    const delegates = snap.val() || {};
+    let found = null, foundId = null;
+    Object.entries(delegates).forEach(([id, d]) => {
+      if (d.username === username && d.password === password) { found = d; foundId = id; }
+    });
+
+    if (!found) {
+      btn.textContent = 'دخول'; btn.disabled = false;
+      showErr('اسم المستخدم أو كلمة المرور غير صحيحة');
+      return;
+    }
+
+    currentDelegate   = found;
+    currentDelegateId = foundId;
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+    document.getElementById('hName').textContent = found.name;
+    document.getElementById('hCode').textContent = found.code || ('كود: ' + foundId.slice(-5));
+    document.getElementById('tbAvatar').textContent = found.name?.[0] || 'م';
+    initDelegate();
+  } catch(e) {
+    btn.textContent = 'دخول'; btn.disabled = false;
+    showErr('خطأ: ' + e.message);
+    showDbError(e.message);
+  }
+};
+
+function showErr(msg) {
+  const e = document.getElementById('loginErr'); e.textContent = msg; e.style.display = 'block';
+}
+
+window.doLogout = function() {
+  if (locationWatchId) navigator.geolocation.clearWatch(locationWatchId);
+  if (wakeLock) { try { wakeLock.release(); } catch(e){} }
+  if (currentDelegateId) db.ref('delegates/'+currentDelegateId).update({ status:'offline', lat:null, lng:null });
+  auth.signOut().catch(()=>{});
+  location.reload();
+};
+
+document.getElementById('loginPass').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+
+// ══════════════════════════════════════════════
+// INIT DELEGATE
+// ══════════════════════════════════════════════
+function initDelegate() {
+  requestNotifPermission();
+  loadTodayAttendance();
+  listenMissions();
+  listenNotifications();
+  listenMyLeaves();
+  setTimeout(initMap, 400);
+
+  const today = new Date().toISOString().slice(0,10);
+  document.getElementById('lv-from-del').value = today;
+  document.getElementById('lv-to-del').value   = today;
+
+  db.ref('delegates/'+currentDelegateId).update({ lastSeen: Date.now() });
+
+  // Background location via visibility change
+  document.addEventListener('visibilitychange', () => {
+    if (!locationActive) return;
+    if (document.hidden) {
+      window._bgInterval = setInterval(() => {
+        if (!locationActive || !window._lastLat) return;
+        sendToFirebase(window._lastLat, window._lastLng, window._lastAcc);
+      }, 30000);
+    } else {
+      clearInterval(window._bgInterval);
+    }
+  });
+
+  // Wake Lock
+  if ('wakeLock' in navigator) {
+    navigator.wakeLock.request('screen').then(wl => { wakeLock = wl; }).catch(()=>{});
+  }
+}
+
+// ══════════════════════════════════════════════
+// NOTIFICATIONS PERMISSION
+// ══════════════════════════════════════════════
+function requestNotifPermission() {
+  if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+}
+function sendBrowserNotif(title, body) {
+  if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body });
+}
+
+// ══════════════════════════════════════════════
+// MAP
+// ══════════════════════════════════════════════
+function initMap() {
+  if (leafletMap) return;
+  leafletMap = L.map('delMap', { zoomControl:true, attributionControl:false }).setView([30.0444, 31.2357], 12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(leafletMap);
+}
+
+// ══════════════════════════════════════════════
+// GPS LOCATION
+// ══════════════════════════════════════════════
+function sendToFirebase(lat, lng, accuracy) {
+  if (!currentDelegateId) return;
+  db.ref('delegates/'+currentDelegateId).update({
+    lat, lng,
+    gpsAccuracy: accuracy ? Math.round(accuracy) : null,
+    lastSeen: Date.now(),
+    bgTracking: document.hidden
+  });
+  const now = new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const el = document.getElementById('coordTime'); if (el) el.textContent = now;
+}
+
+window.toggleLocation = function() { locationActive ? stopLocation() : startLocation(); };
+
+function startLocation() {
+  if (!navigator.geolocation) { showToast('المتصفح لا يدعم GPS', 'error'); return; }
+  const btn = document.getElementById('locToggle');
+  btn.textContent = '⏳ جاري تفعيل GPS...'; btn.disabled = true;
+
+  locationWatchId = navigator.geolocation.watchPosition(
+    pos => {
+      locationActive = true;
+      btn.disabled = false;
+      btn.textContent = '🔴 إيقاف تتبع الموقع';
+      btn.className = 'loc-toggle stop';
+
+      const lat = pos.coords.latitude;
+      const lng = pos.coords.longitude;
+      const acc = Math.round(pos.coords.accuracy);
+      window._lastLat = lat; window._lastLng = lng; window._lastAcc = acc;
+
+      document.getElementById('coordLat').textContent = lat.toFixed(5);
+      document.getElementById('coordLng').textContent = lng.toFixed(5);
+      document.getElementById('coordAcc').textContent = acc + 'م';
+
+      sendToFirebase(lat, lng, acc);
+
+      if (!leafletMap) initMap();
+      leafletMap.setView([lat, lng], 16);
+      if (myMarker) myMarker.setLatLng([lat, lng]);
+      else {
+        const icon = L.divIcon({
+          html:`<div style="background:#22C55E;width:20px;height:20px;border-radius:50%;border:3px solid white;box-shadow:0 0 0 4px rgba(34,197,94,.3);"></div>`,
+          iconSize:[20,20], iconAnchor:[10,10], className:''
+        });
+        myMarker = L.marker([lat, lng], { icon }).addTo(leafletMap).bindPopup('📍 موقعك الحالي').openPopup();
+      }
+
+      updateTbStatus('present');
+      document.getElementById('bgBanner').classList.add('show');
+    },
+    err => {
+      btn.disabled = false; btn.textContent = '📡 تفعيل تتبع الموقع'; btn.className = 'loc-toggle start';
+      const msgs = { 1:'تم رفض الإذن — فعّل الموقع من إعدادات الهاتف', 2:'تعذر تحديد الموقع', 3:'انتهت مهلة GPS' };
+      showToast(msgs[err.code] || 'خطأ في GPS', 'error');
+    },
+    { enableHighAccuracy:true, maximumAge:5000, timeout:20000 }
+  );
+}
+
+function stopLocation() {
+  if (locationWatchId) { navigator.geolocation.clearWatch(locationWatchId); locationWatchId = null; }
+  clearInterval(window._bgInterval);
+  locationActive = false;
+  const btn = document.getElementById('locToggle');
+  btn.textContent = '📡 تفعيل تتبع الموقع'; btn.className = 'loc-toggle start';
+  document.getElementById('bgBanner').classList.remove('show');
+  if (currentDelegateId) db.ref('delegates/'+currentDelegateId).update({ bgTracking: false });
+}
+
+// ══════════════════════════════════════════════
+// TABS
+// ══════════════════════════════════════════════
+window.showTab = function(tab, btn) {
+  document.querySelectorAll('.tab-section').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.bn-item').forEach(b => b.classList.remove('active'));
+  const section = document.getElementById('tab-'+tab);
+  if (section) section.classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (tab === 'map') setTimeout(() => { leafletMap ? leafletMap.invalidateSize() : initMap(); }, 200);
+  if (tab === 'leaves') listenMyLeaves();
+};
+
+// ══════════════════════════════════════════════
+// TOPBAR STATUS
+// ══════════════════════════════════════════════
+function updateTbStatus(status) {
+  const dot  = document.getElementById('tbDot');
+  const text = document.getElementById('tbStatusText');
+  if (status === 'present') {
+    dot.className = 'tb-dot online';
+    text.style.color = 'var(--green)'; text.textContent = 'حاضر';
+  } else if (status === 'mission') {
+    dot.className = 'tb-dot mission';
+    text.style.color = 'var(--orange)'; text.textContent = 'مأمورية';
+  } else if (status === 'leave') {
+    dot.className = 'tb-dot'; dot.style.background = 'var(--blue)';
+    text.style.color = 'var(--blue)'; text.textContent = 'في إجازة';
+  } else {
+    dot.className = 'tb-dot'; dot.style.background = 'var(--muted)';
+    text.style.color = 'var(--muted)'; text.textContent = 'غائب';
+  }
+}
+
+// ══════════════════════════════════════════════
+// ATTENDANCE
+// ══════════════════════════════════════════════
+async function loadTodayAttendance() {
+  const today = new Date().toISOString().slice(0,10);
+  try {
+    const snap = await db.ref('attendance').orderByChild('delegateId').equalTo(currentDelegateId).once('value');
+    const data = snap.val() || {};
+    const todayRec = Object.entries(data).find(([,r]) => r.date === today);
+    if (todayRec) {
+      const [id, rec] = todayRec;
+      todayAttId = id;
+      if (rec.checkIn) {
+        document.getElementById('checkInVal').textContent = rec.checkIn;
+        checkInTime = new Date().toISOString().slice(0,10) + 'T' + rec.checkIn + ':00';
+        document.getElementById('workDurBox').style.display = 'block';
+        setCheckedIn();
+      }
+      if (rec.checkOut) {
+        document.getElementById('checkOutVal').textContent = rec.checkOut;
+        setCheckedOut();
+      }
+      if (rec.missionDesc) {
+        document.getElementById('missionVal').textContent = rec.missionDesc;
+        updateTbStatus('mission');
+      }
+    }
+  } catch(e) { console.error('loadTodayAttendance:', e); showDbError(e.message); }
+}
+
+function setCheckedIn() {
+  document.getElementById('btnCheckin').textContent = '✅ تم تسجيل الحضور';
+  document.getElementById('btnCheckin').className = 'btn-checkin green';
+  document.getElementById('btnCheckin').disabled = true;
+  document.getElementById('btnCheckout').disabled = false;
+  document.getElementById('attDot').style.background = 'var(--green)';
+  document.getElementById('attStatusText').textContent = 'حاضر';
+  document.getElementById('attStatusText').style.color = 'var(--green)';
+  document.getElementById('workDurBox').style.display = 'block';
+  updateTbStatus('present');
+  db.ref('delegates/'+currentDelegateId).update({ status:'present', checkInTime: document.getElementById('checkInVal').textContent });
+}
+
+function setCheckedOut() {
+  document.getElementById('btnCheckout').disabled = true;
+  document.getElementById('btnCheckout').textContent = '✅ تم الانصراف';
+  document.getElementById('attDot').style.background = 'var(--muted)';
+  document.getElementById('attStatusText').textContent = 'منصرف';
+  document.getElementById('attStatusText').style.color = 'var(--muted)';
+  updateTbStatus('offline');
+}
+
+window.doCheckIn = async function() {
+  const btn = document.getElementById('btnCheckin');
+  if (btn.disabled) return;
+  btn.textContent = '⏳ جاري التسجيل...'; btn.disabled = true;
+
+  const now = new Date();
+  const today = now.toISOString().slice(0,10);
+  const timeStr = now.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
+
+  try {
+    // Check active mission
+    const mSnap = await db.ref('missions').orderByChild('delegateId').equalTo(currentDelegateId).once('value');
+    const missions = mSnap.val() || {};
+    let missionDesc = null;
+    Object.values(missions).forEach(m => { if (m.status==='pending' && m.date===today) missionDesc = m.desc; });
+
+    const newRef = db.ref('attendance').push();
+    await newRef.set({
+      delegateId: currentDelegateId, delegateName: currentDelegate.name,
+      date: today, checkIn: timeStr, missionDesc: missionDesc||null, timestamp: Date.now()
+    });
+    todayAttId = newRef.key;
+    checkInTime = new Date().toISOString();
+    document.getElementById('checkInVal').textContent = timeStr;
+    if (missionDesc) { document.getElementById('missionVal').textContent = missionDesc; updateTbStatus('mission'); }
+    setCheckedIn();
+    showToast('✅ تم تسجيل حضورك الساعة ' + timeStr, 'success');
+    // Auto start location
+    if (!locationActive) { showTab('attendance', document.getElementById('bn-att')); startLocation(); }
+  } catch(e) {
+    btn.textContent = '🟢 تسجيل الحضور'; btn.className = 'btn-checkin gold'; btn.disabled = false;
+    showToast('خطأ: ' + e.message, 'error');
+    showDbError(e.message);
+  }
+};
+
+window.doCheckOut = async function() {
+  if (!todayAttId) { showToast('لم يتم تسجيل الحضور أولاً','error'); return; }
+  const btn = document.getElementById('btnCheckout');
+  btn.textContent = '⏳ جاري التسجيل...'; btn.disabled = true;
+
+  const now = new Date();
+  const timeStr = now.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
+  try {
+    await db.ref('attendance/'+todayAttId).update({ checkOut: timeStr });
+    document.getElementById('checkOutVal').textContent = timeStr;
+    setCheckedOut();
+    stopLocation();
+    showToast('تم تسجيل انصرافك الساعة ' + timeStr, 'info');
+  } catch(e) {
+    btn.disabled = false; btn.textContent = '🔴 تسجيل الانصراف';
+    showToast('خطأ: ' + e.message, 'error');
+    showDbError(e.message);
+  }
+};
+
+// ══════════════════════════════════════════════
+// MISSIONS
+// ══════════════════════════════════════════════
+function listenMissions() {
+  db.ref('missions').on('value', snap => {
+    const data = snap.val() || {};
+    const mine = Object.entries(data).filter(([,m]) => m.delegateId === currentDelegateId);
+    renderMissions(mine);
+    const pending = mine.filter(([,m]) => m.status==='pending').length;
+    const badge = document.getElementById('missionBadge');
+    if (badge) { badge.textContent = pending; badge.style.display = pending ? 'flex' : 'none'; }
+  }, err => showDbError(err.message));
+}
+
+function renderMissions(list) {
+  const el = document.getElementById('myMissions'); if (!el) return;
+  if (!list.length) {
+    el.innerHTML = '<div style="padding:40px;text-align:center;color:var(--muted);"><div style="font-size:2rem;margin-bottom:8px;">📋</div><div>لا توجد مأموريات</div></div>';
+    return;
+  }
+  const sMap = { pending:'<span class="badge badge-orange">⏳ معلقة</span>', done:'<span class="badge badge-green">✅ منجزة</span>', cancelled:'<span class="badge badge-red">❌ ملغية</span>' };
+  const pMap = { urgent:'<span class="badge badge-red">⚡ عاجلة</span>', high:'<span class="badge badge-orange">🔴 مهمة</span>' };
+  el.innerHTML = list.sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0)).map(([mid,m]) => `
+    <div class="mission-item ${m.status||'pending'}">
+      <div class="mi-desc">${m.desc}</div>
+      ${m.location ? `<div class="mi-sub">📍 ${m.location}</div>` : ''}
+      <div class="mi-sub">📅 ${m.date||'-'}</div>
+      <div class="mi-footer">
+        <div>${sMap[m.status]||sMap.pending} ${pMap[m.priority]||''}</div>
+        ${m.status==='pending' ? `<button class="done-btn" onclick="completeMission('${mid}')">✅ تم الإنجاز</button>` : ''}
+      </div>
+    </div>`).join('');
+}
+
+window.completeMission = function(mid) {
+  db.ref('missions/'+mid).update({ status:'done' });
+  db.ref('delegates/'+currentDelegateId).update({ status:'present', missionDesc:null });
+  showToast('✅ تم تسجيل إنجاز المأمورية', 'success');
+};
+
+// ══════════════════════════════════════════════
+// NOTIFICATIONS
+// ══════════════════════════════════════════════
+function listenNotifications() {
+  db.ref('notifications').on('value', snap => {
+    const data = snap.val() || {};
+    const mine = Object.entries(data).filter(([,n]) => n.to === currentDelegateId || n.to === 'all');
+    renderNotifs(mine);
+    const unread = mine.filter(([,n]) => !n.read);
+    const badge = document.getElementById('notifBadge');
+    if (badge) { badge.textContent = unread.length; badge.style.display = unread.length ? 'flex' : 'none'; }
+    unread.forEach(([nid,n]) => {
+      sendBrowserNotif('🏠 مناديب شوال', n.message);
+      db.ref('notifications/'+nid).update({ read:true });
+    });
+  }, err => console.error('notifications:', err));
+}
+
+function renderNotifs(list) {
+  const el = document.getElementById('myNotifs'); if (!el) return;
+  if (!list.length) {
+    el.innerHTML = '<div style="padding:40px;text-align:center;color:var(--muted);"><div style="font-size:2rem;margin-bottom:8px;">🔔</div><div>لا توجد إخطارات</div></div>';
+    return;
+  }
+  const tMap = { info:'ℹ️ معلومة', warning:'⚠️ تحذير', mission:'📋 مأمورية', urgent:'🚨 عاجل' };
+  el.innerHTML = list.sort((a,b)=>(b[1].timestamp||0)-(a[1].timestamp||0)).map(([,n]) => `
+    <div class="notif-item ${n.read?'':'ni-unread'}">
+      <div class="ni-type">${tMap[n.type]||tMap.info}</div>
+      <div class="ni-msg">${n.message||''}</div>
+      <div class="ni-time">${n.timestamp ? new Date(n.timestamp).toLocaleString('ar-EG') : '-'}</div>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════════
+// LEAVES
+// ══════════════════════════════════════════════
+window.submitLeaveRequest = function() {
+  const type   = document.getElementById('lv-type-del').value;
+  const from   = document.getElementById('lv-from-del').value;
+  const to     = document.getElementById('lv-to-del').value;
+  const reason = document.getElementById('lv-reason-del').value.trim();
+  if (!from) { showToast('يرجى تحديد تاريخ البداية','error'); return; }
+
+  const tMap = { annual:'إجازة سنوية', sick:'إجازة مرضية', emergency:'إجازة طارئة', permission:'إذن انصراف', late:'إذن تأخر' };
+  db.ref('leaves').push({
+    delegateId: currentDelegateId, delegateName: currentDelegate.name,
+    type, from, to:to||from, reason, status:'pending', createdAt: Date.now()
+  }).then(() => {
+    db.ref('notifications').push({
+      to:'admin', type:'info',
+      message:`📋 طلب ${tMap[type]} من ${currentDelegate.name} — من ${from}${to?' إلى '+to:''}`,
+      timestamp: Date.now(), read:false
+    });
+    showToast('✅ تم إرسال طلبك للإدارة','success');
+    document.getElementById('lv-reason-del').value = '';
+  }).catch(e => { showToast('خطأ: '+e.message,'error'); showDbError(e.message); });
+};
+
+function listenMyLeaves() {
+  db.ref('leaves').on('value', snap => {
+    const data = snap.val() || {};
+    const mine = Object.entries(data).filter(([,l]) => l.delegateId === currentDelegateId);
+    renderMyLeaves(mine);
+    // Check active leave today
+    const today = new Date().toISOString().slice(0,10);
+    const active = mine.find(([,l]) => l.status==='approved' && l.from <= today && (l.to||l.from) >= today);
+    const banner = document.getElementById('onLeaveBanner');
+    if (banner) {
+      if (active) {
+        banner.style.display = 'block';
+        const lMap = { annual:'إجازة سنوية', sick:'إجازة مرضية', emergency:'إجازة طارئة', permission:'إذن انصراف', late:'إذن تأخر' };
+        document.getElementById('leaveBannerText').textContent = `أنت في ${lMap[active[1].type]||'إجازة'} حتى ${active[1].to||active[1].from}`;
+        document.getElementById('btnCheckin').disabled = true;
+        document.getElementById('btnCheckin').textContent = '🏖️ أنت في إجازة';
+        document.getElementById('attDot').style.background = 'var(--blue)';
+        document.getElementById('attStatusText').textContent = 'في إجازة';
+        document.getElementById('attStatusText').style.color = 'var(--blue)';
+        updateTbStatus('leave');
+      } else {
+        banner.style.display = 'none';
+      }
+    }
+  }, err => console.error('leaves:', err));
+}
+
+function renderMyLeaves(list) {
+  const el = document.getElementById('myLeaves'); if (!el) return;
+  const tMap = { annual:'🌴 سنوية', sick:'🏥 مرضية', emergency:'🚨 طارئة', permission:'🚪 إذن انصراف', late:'⏰ إذن تأخر' };
+  const sMap = { pending:'<span class="badge badge-orange">⏳ معلقة</span>', approved:'<span class="badge badge-green">✅ موافق</span>', rejected:'<span class="badge badge-red">❌ مرفوض</span>' };
+  list.sort((a,b) => (b[1].createdAt||0)-(a[1].createdAt||0));
+  el.innerHTML = list.length ? list.map(([,l]) => `
+    <div style="padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.04);">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <div>
+          <div style="font-weight:700;font-size:.88rem;">${tMap[l.type]||l.type}</div>
+          <div style="font-size:.72rem;color:var(--muted);margin-top:3px;">📅 ${l.from}${l.to&&l.to!==l.from?' → '+l.to:''}</div>
+          ${l.reason?`<div style="font-size:.72rem;color:var(--muted);margin-top:2px;">💬 ${l.reason}</div>`:''}
+        </div>
+        <div style="margin-top:2px;">${sMap[l.status]||sMap.pending}</div>
+      </div>
+    </div>`).join('')
+  : '<div style="padding:24px;text-align:center;color:var(--muted);">لا توجد طلبات سابقة</div>';
+}
+
+// ══════════════════════════════════════════════
+// DB ERROR HELPER
+// ══════════════════════════════════════════════
+function showDbError(msg) {
+  const el = document.getElementById('dbErr'); if (!el) return;
+  if (msg && (msg.includes('PERMISSION_DENIED') || msg.includes('permission'))) {
+    el.innerHTML = '🔒 Firebase: يرجى فتح قواعد قاعدة البيانات — اضغط <a href="https://console.firebase.google.com/project/shwall09/database/shwall09-default-rtdb/rules" target="_blank" style="color:var(--gold);">هنا</a> وضع ".read":true و".write":true';
+  } else {
+    el.innerHTML = '⚠️ خطأ: ' + msg;
+  }
+  el.style.display = 'block';
+  setTimeout(() => { el.style.display = 'none'; }, 8000);
+}
+
+// ══════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════
+window.showToast = function(msg, type='info') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast '+type+' show';
+  setTimeout(() => t.classList.remove('show'), 3500);
+};
+</script>
+</body>
+</html>
